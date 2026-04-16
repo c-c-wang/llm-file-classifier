@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.llm-classifier/
+venv/
+.env
+
+docs/
+.claude/
+.codex/
+.github/
+openspec/
+ToDo.md
+template/
+报告正文.md
+developer-docs/
+test_headless.py

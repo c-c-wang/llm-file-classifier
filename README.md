@@ -73,6 +73,24 @@ python main.py
 
 详细文档见 [developer-docs/](developer-docs/README.md)。
 
+## 界面截图
+
+### 简单模式
+
+| 分类设置 | 分配确认 | 执行预览 |
+|:---:|:---:|:---:|
+| ![简单分类](docs/images/step2-simple-classify.png) | ![简单分配](docs/images/step3-simple-assign.png) | ![复制预览](docs/images/step4-simple-preview.png) |
+
+### LLM 模式
+
+| 分类结果 | 编辑分类名 | 分配结果 |
+|:---:|:---:|:---:|
+| ![LLM分类](docs/images/step2-llm-classify.png) | ![编辑分类](docs/images/step2-llm-edit-category.png) | ![LLM分配](docs/images/step3-llm-assign.png) |
+
+| 移动确认 | 执行完成 |
+|:---:|:---:|
+| ![确认对话框](docs/images/step4-llm-move-confirm.png) | ![完成+文件夹](docs/images/desktop-move-done.png) |
+
 ## 技术栈
 
 | 组件 | 技术 |

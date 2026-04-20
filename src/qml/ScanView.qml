@@ -49,7 +49,7 @@ Item {
         id: folderDialog
         title: "选择要扫描的目录"
         onAccepted: {
-            root.selectedDir = folderDialog.selectedFolder.toString().replace("file:///", "")
+            root.selectedDir = folderDialog.selectedFolder.toString().replace("file://", "")
             root.scanDone    = false
             root.fileCount   = 0
             fileListModel.clear()

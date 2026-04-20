@@ -44,12 +44,12 @@ class _WorkerThread(QThread):
     Usage::
 
         worker = _WorkerThread(lambda: some_blocking_call(), parent)
-        worker.finished.connect(on_result)   # receives the return value
-        worker.error.connect(on_error)        # receives str error message
+        worker.result_ready.connect(on_result)   # receives the return value
+        worker.error.connect(on_error)            # receives str error message
         worker.start()
     """
 
-    finished = Signal(object)
+    result_ready = Signal(object)
     error = Signal(str)
 
     def __init__(self, fn, parent: Optional[QObject] = None) -> None:
@@ -59,7 +59,7 @@ class _WorkerThread(QThread):
     def run(self) -> None:
         try:
             result = self._fn()
-            self.finished.emit(result)
+            self.result_ready.emit(result)
         except Exception as exc:  # noqa: BLE001
             logger.exception("Worker thread failed: %s", exc)
             self.error.emit(str(exc))
@@ -153,7 +153,7 @@ class Backend(QObject):
     def _start_worker(self, fn, on_done, on_error) -> _WorkerThread:
         """Create, connect, register, and start a _WorkerThread."""
         worker = _WorkerThread(fn, self)
-        worker.finished.connect(on_done)
+        worker.result_ready.connect(on_done)
         worker.error.connect(on_error)
 
         # Clean up finished workers from the tracking list.
@@ -163,7 +163,7 @@ class Backend(QObject):
             except ValueError:
                 pass
 
-        worker.finished.connect(lambda _: _cleanup())
+        worker.result_ready.connect(lambda _: _cleanup())
         worker.error.connect(lambda _: _cleanup())
 
         self._active_workers.append(worker)
@@ -286,10 +286,12 @@ class Backend(QObject):
         custom_prompt:
             Required (and used) only when mode_index is 2.
         """
+        logger.info("startClassify called: mode_index=%d, custom_prompt=%r", mode_index, custom_prompt[:50] if custom_prompt else "")
         mode_map = {0: "simple", 1: "llm", 2: "custom"}
         mode = mode_map.get(mode_index, "simple")
 
         if self._scan_result is None:
+            logger.warning("startClassify: scan_result is None, aborting")
             self.classifyError.emit("请先完成扫描")
             return
 
@@ -321,6 +323,7 @@ class Backend(QObject):
             return result
 
         def _on_done(result: CategoriesData) -> None:
+            logger.info("Classify completed: mode=%s, categories=%d", mode, len(result.categories))
             self._categories = result
             pm.clear_downstream(3)
             self._assignments = None
@@ -332,8 +335,10 @@ class Backend(QObject):
             self.classifyCompleted.emit()
 
         def _on_error(msg: str) -> None:
+            logger.error("Classify error: %s", msg)
             self.classifyError.emit(msg)
 
+        logger.info("Starting classify worker thread, mode=%s", mode)
         self._start_worker(_classify, _on_done, _on_error)
 
     # ── Task 8.4 - Assign ────────────────────────────────────────────────────

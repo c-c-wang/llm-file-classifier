@@ -80,19 +80,25 @@ class FileAssigner:
         """
         total = len(scan_result.files)
         if progress_callback:
-            progress_callback(0, total, "正在构建提示词…")
+            progress_callback(0, total, "Building prompt...")
 
         prompt = self._build_prompt(scan_result, categories)
+        logger.info("Assign: built prompt for %d files, %d categories, prompt length=%d",
+                    total, len(categories.categories), len(prompt))
+        logger.debug("Assign prompt: %s", prompt[:1000])
         messages = [{"role": "user", "content": prompt}]
 
         if progress_callback:
-            progress_callback(0, total, "正在请求 LLM 分配文件…")
+            progress_callback(0, total, "Requesting LLM file assignment...")
 
         response = self.llm.chat(messages)
         raw_text: str = response.choices[0].message.content or ""
+        logger.info("Assign: LLM response length=%d", len(raw_text))
+        logger.debug("Assign raw response: %s", raw_text[:2000])
 
         parsed = _parse_json(raw_text)
         raw_list: list[dict] = parsed.get("assignments", [])
+        logger.info("Assign: parsed %d assignment entries", len(raw_list))
 
         assignments: list[Assignment] = []
         for idx, item in enumerate(raw_list):

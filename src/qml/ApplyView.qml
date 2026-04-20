@@ -142,9 +142,19 @@ Item {
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                        Text { Layout.preferredWidth: 300; text: "源文件"; font { pixelSize: 12; bold: true }; color: root.textSec }
+                        Text {
+                            Layout.preferredWidth: 300
+                            text: "源文件"
+                            font { pixelSize: 12; bold: true }
+                            color: root.textSec
+                        }
                         Text { Layout.preferredWidth: 40;  text: "→"; font.pixelSize: 12; color: root.textSec; horizontalAlignment: Text.AlignHCenter }
-                        Text { Layout.fillWidth: true;     text: "目标路径"; font { pixelSize: 12; bold: true }; color: root.textSec }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "目标路径"
+                            font { pixelSize: 12; bold: true }
+                            color: root.textSec
+                        }
                     }
                 }
 
@@ -260,7 +270,12 @@ Item {
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         background: Rectangle { color: root.bgCard; radius: 10; border.color: root.divider; border.width: 1 }
-        header: Text { text: "确认操作"; font { pixelSize: 16; bold: true }; color: root.textPrim; padding: 16 }
+        header: Text {
+            text: "确认操作"
+            font { pixelSize: 16; bold: true }
+            color: root.textPrim
+            padding: 16
+        }
 
         contentItem: Text {
             text: "确定要执行" + (root.applyMode === "move" ? "移动" : root.applyMode === "copy" ? "复制" : "符号链接") + "操作吗？\n此操作可能无法撤销。"

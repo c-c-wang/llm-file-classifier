@@ -5,7 +5,9 @@ __pycache__/
 venv/
 .env
 
-docs/
+docs/*
+!docs/images/
+docs/images/backup/
 .claude/
 .codex/
 .github/

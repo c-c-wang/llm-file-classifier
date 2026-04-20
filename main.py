@@ -10,10 +10,21 @@ from src.bridge.backend import Backend
 
 
 def main():
+    # Set up logging to both console and file
+    log_dir = os.path.join(os.path.dirname(__file__), "scripts")
+    os.makedirs(log_dir, exist_ok=True)
+    log_file = os.path.join(log_dir, "app.log")
+
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[
+            logging.FileHandler(log_file, encoding="utf-8"),
+            logging.StreamHandler(),
+        ],
     )
+    # Keep console at INFO level to avoid flooding
+    logging.getLogger().handlers[1].setLevel(logging.INFO)
 
     app = QGuiApplication(sys.argv)
     app.setApplicationName("LLM 文件分类系统")

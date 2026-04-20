@@ -68,7 +68,8 @@ Item {
 
         Text {
             text: "第 3 步 — 分配确认"
-            font { pixelSize: 22; bold: true }; color: textPrim
+            font { pixelSize: 22; bold: true }
+            color: textPrim
         }
         Text {
             text: "检查每个文件的分配结果。黄色高亮行表示置信度较低，请手动确认。可通过下拉框更改分类。"

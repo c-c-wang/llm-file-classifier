@@ -96,10 +96,37 @@ class LLMService:
         if stream:
             kwargs["stream"] = True
 
+        # Log the outgoing request
+        logger.info("LLM chat request: model=%s, messages=%d, tools=%s, stream=%s",
+                     model, len(messages), bool(tools), stream)
+        for i, msg in enumerate(messages):
+            role = msg.get("role", "unknown")
+            content = msg.get("content", "")
+            if isinstance(content, str):
+                logger.debug("  message[%d] role=%s content(%d chars): %s",
+                             i, role, len(content), content[:500])
+            else:
+                logger.debug("  message[%d] role=%s content=<structured>", i, role)
+
         def _make_call():
             return self._client.chat.completions.create(**kwargs)
 
-        return self._call_with_retry(_make_call)
+        result = self._call_with_retry(_make_call)
+
+        # Log the response
+        if not stream and result.choices:
+            resp_msg = result.choices[0].message
+            resp_content = resp_msg.content or ""
+            tool_calls = resp_msg.tool_calls
+            logger.info("LLM chat response: content_length=%d, tool_calls=%s",
+                        len(resp_content), bool(tool_calls))
+            logger.debug("LLM response content: %s", resp_content[:1000])
+            if tool_calls:
+                for tc in tool_calls:
+                    logger.debug("  tool_call: name=%s args=%s",
+                                 tc.function.name, tc.function.arguments[:200])
+
+        return result
 
     def chat_stream(
         self,
@@ -133,15 +160,23 @@ class LLMService:
         """
         tools = tools if tools is not None else TOOL_DEFINITIONS
         conversation = list(messages)
+        iteration = 0
 
         while True:
+            iteration += 1
+            logger.info("chat_with_tools iteration %d, conversation length=%d",
+                        iteration, len(conversation))
             response = self.chat(conversation, tools=tools)
             choice = response.choices[0]
             message = choice.message
 
             # No tool calls — we have the final answer.
             if not message.tool_calls:
-                return message.content or ""
+                final = message.content or ""
+                logger.info("chat_with_tools completed after %d iterations, "
+                            "final response length=%d", iteration, len(final))
+                logger.debug("chat_with_tools final response: %s", final[:1000])
+                return final
 
             # Append the assistant message (with tool_calls) to history.
             conversation.append(message)  # type: ignore[arg-type]
@@ -153,14 +188,19 @@ class LLMService:
                 except json.JSONDecodeError:
                     arguments = {}
 
+                logger.info("Executing tool '%s' with args: %s",
+                            tool_call.function.name,
+                            json.dumps(arguments, ensure_ascii=False)[:300])
                 result = execute_tool(
                     tool_call.function.name,
                     arguments,
                     self,
                 )
-                logger.debug(
+                logger.info(
                     "Tool '%s' returned %d chars", tool_call.function.name, len(result)
                 )
+                logger.debug("Tool '%s' result: %s",
+                             tool_call.function.name, result[:500])
                 conversation.append(
                     {
                         "role": "tool",
@@ -214,12 +254,16 @@ class LLMService:
         Returns ``(True, success_message)`` on success or
         ``(False, error_message)`` on failure.
         """
+        logger.info("Testing LLM connection: base_url=%s, model=%s",
+                    self.config.base_url, self._text_model)
         try:
             response = self.chat(
                 messages=[{"role": "user", "content": "Hi"}],
                 model=self._text_model,
             )
             reply = response.choices[0].message.content or "(empty)"
-            return True, f"Connection OK — model replied: {reply[:80]}"
+            logger.info("Connection test succeeded, reply length=%d", len(reply))
+            return True, f"连接成功 ✓ 模型回复: {reply[:40]}"
         except Exception as exc:  # noqa: BLE001
+            logger.error("Connection test failed: %s", exc)
             return False, f"Connection failed: {exc}"

@@ -138,6 +138,10 @@ Popup {
                 font.pixelSize: 12
                 color: root.testSuccess ? root.success : root.danger
                 visible: root.testResult !== ""
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
             }
         }
 
@@ -169,7 +173,12 @@ Popup {
                     backend.saveConfig(cfg)
                     root.close()
                 }
-                contentItem: Text { text: parent.text; font { pixelSize: 14; bold: true }; color: "#ffffff"; horizontalAlignment: Text.AlignHCenter }
+                contentItem: Text {
+                    text: parent.text
+                    font { pixelSize: 14; bold: true }
+                    color: "#ffffff"
+                    horizontalAlignment: Text.AlignHCenter
+                }
                 background: Rectangle { implicitWidth: 80; implicitHeight: 38; radius: 8; color: parent.hovered ? Qt.darker(root.accent, 1.1) : root.accent }
             }
         }

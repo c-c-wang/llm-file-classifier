@@ -110,6 +110,10 @@ class FileScanner(QThread):
             )
             return
 
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info("Scanner: starting scan of '%s'", self.source_dir)
+
         files: list[FileInfo] = []
         errors: list[str] = []
 
@@ -127,6 +131,7 @@ class FileScanner(QThread):
             errors.append(str(exc))
 
         total = len(all_paths)
+        logger.info("Scanner: found %d candidate files in '%s'", total, self.source_dir)
 
         # --- Phase 2: process each path ---------
         for idx, file_path in enumerate(all_paths, start=1):
@@ -223,6 +228,9 @@ class FileScanner(QThread):
             files=files,
             errors=errors,
         )
+        logger.info("Scanner: completed. %d files accepted, %d errors", len(files), len(errors))
+        for fi in files:
+            logger.debug("  scanned: %s [%s] %d bytes", fi.path, fi.mime_type, fi.size_bytes)
 
         try:
             pm = ProjectManager(self.source_dir)

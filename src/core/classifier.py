@@ -208,13 +208,15 @@ class LLMClassifier(ClassificationEngine):
         return "\n".join(lines)
 
     def _phase1(self, files: list[FileInfo]) -> tuple[list[Category], dict[str, dict]]:
-        """批量分类，返回 (categories, file_results)。
+        """Batch classify, return (categories, file_results).
         file_results: {path -> {"category": str, "confidence": float}}
         """
-        self._emit(f"阶段一：正在分析 {len(files)} 个文件...")
+        self._emit(f"Phase 1: analyzing {len(files)} files...")
+        logger.info("Phase1 starting with %d files", len(files))
 
         file_list = self._build_file_list(files)
         user_msg = _PHASE1_USER_TMPL.format(count=len(files), file_list=file_list)
+        logger.debug("Phase1 user prompt (%d chars): %s", len(user_msg), user_msg[:500])
 
         messages = [
             {"role": "system", "content": _PHASE1_SYSTEM},
@@ -223,12 +225,15 @@ class LLMClassifier(ClassificationEngine):
 
         response = self.llm.chat(messages)
         raw = response.choices[0].message.content or ""
-        logger.debug("Phase1 raw response: %s", raw[:500])
+        logger.info("Phase1 raw response length: %d chars", len(raw))
+        logger.debug("Phase1 raw response: %s", raw[:2000])
 
         try:
             data = parse_llm_json(raw)
+            logger.info("Phase1 JSON parsed OK: %d categories, %d file entries",
+                        len(data.get('categories', [])), len(data.get('files', [])))
         except (json.JSONDecodeError, ValueError) as exc:
-            logger.warning("Phase1 JSON解析失败: %s\n原始响应: %s", exc, raw[:300])
+            logger.warning("Phase1 JSON parse failed: %s\nRaw response: %s", exc, raw[:500])
             data = {}
 
         # Parse categories
@@ -250,12 +255,18 @@ class LLMClassifier(ClassificationEngine):
             if path:
                 file_results[path] = {"category": cat, "confidence": conf}
 
-        # 补充未出现的文件
+        # Fill in missing files
         assigned_paths = set(file_results.keys())
+        missing_count = 0
         for fi in files:
             if fi.path not in assigned_paths:
                 file_results[fi.path] = {"category": "其他文件", "confidence": 0.0}
+                missing_count += 1
+        if missing_count:
+            logger.warning("Phase1: %d files not in LLM response, assigned to default", missing_count)
 
+        logger.info("Phase1 completed: %d categories, %d file results",
+                    len(categories), len(file_results))
         return categories, file_results
 
     def _phase2(
@@ -264,11 +275,13 @@ class LLMClassifier(ClassificationEngine):
         file_results: dict[str, dict],
         categories: list[Category],
     ) -> None:
-        """对低置信度文件逐一调用工具进行深入分析，原地更新 file_results。"""
+        """Deep-analyze low-confidence files using tools, update file_results in-place."""
         if not low_conf_files:
+            logger.info("Phase2: no low-confidence files, skipping")
             return
 
-        self._emit(f"阶段二：对 {len(low_conf_files)} 个低置信度文件进行深入分析...")
+        self._emit(f"Phase 2: deep-analyzing {len(low_conf_files)} low-confidence files...")
+        logger.info("Phase2 starting with %d low-confidence files", len(low_conf_files))
 
         cat_names = [c.name for c in categories]
         cat_list_str = "、".join(cat_names) if cat_names else "（由你决定）"

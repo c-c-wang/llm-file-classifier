@@ -148,7 +148,11 @@ Item {
                 anchors { fill: parent; margins: 14 }
                 spacing: 10
 
-                Text { text: "分类模式"; font { pixelSize: 13; bold: true }; color: textPrim }
+                Text {
+                    text: "分类模式"
+                    font { pixelSize: 13; bold: true }
+                    color: textPrim
+                }
 
                 RowLayout {
                     spacing: 24
@@ -289,12 +293,21 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "分类列表"; font { pixelSize: 15; bold: true }; color: textPrim }
+                    Text {
+                        text: "分类列表"
+                        font { pixelSize: 15; bold: true }
+                        color: textPrim
+                    }
                 Rectangle {
                     width: badge.implicitWidth + 16; height: 22; radius: 11
                     color: Qt.rgba(91/255, 140/255, 255/255, 0.2)
-                    Text { id: badge; anchors.centerIn: parent; text: categoryModel.count + " 个分类"
-                           font.pixelSize: 11; color: root.accent }
+                      Text {
+                          id: badge
+                          anchors.centerIn: parent
+                          text: categoryModel.count + " 个分类"
+                          font.pixelSize: 11
+                          color: root.accent
+                      }
                 }
                 Item { Layout.fillWidth: true }
                 Button {
